@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Валентинка</title>
+  <style>
+    :root{
+      --bg1:#0f1020;
+      --bg2:#1b1f3a;
+      --card:#ffffff10;
+      --text:#f6f7ff;
+      --muted:#c9cbe6;
+      --shadow: 0 20px 60px rgba(0,0,0,.45);
+      --radius: 22px;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:var(--text);
+      background:
+              radial-gradient(1100px 700px at 20% 20%, #ff7aa830 0%, transparent 60%),
+              radial-gradient(900px 600px at 80% 30%, #6f7dff30 0%, transparent 55%),
+              linear-gradient(135deg, var(--bg1), var(--bg2));
+      overflow:hidden;
+    }
+
+    #fxLayer{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      overflow:hidden;
+      z-index:9999;
+    }
+
+    .wrap{
+      position:relative;
+      z-index:1;
+      height:100svh;
+      display:grid;
+      place-items:center;
+      padding:
+              calc(16px + env(safe-area-inset-top))
+              calc(16px + env(safe-area-inset-right))
+              calc(16px + env(safe-area-inset-bottom))
+              calc(16px + env(safe-area-inset-left));
+    }
+
+    .card{
+      width:min(560px, 92vw);
+      max-height:calc(100svh - 32px);
+      overflow:auto;
+      background:var(--card);
+      border:1px solid #ffffff18;
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:24px 18px;
+      text-align:center;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      -webkit-overflow-scrolling: touch;
+      transform: translateZ(0);
+    }
+
+    h1{
+      margin:0 0 10px;
+      font-size: clamp(22px, 3.4vw, 34px);
+      letter-spacing:.2px;
+    }
+    p{
+      margin:0 0 18px;
+      color:var(--muted);
+      font-size: clamp(14px, 2.4vw, 16px);
+      line-height:1.45;
+    }
+
+    /* Арена — один фон (без “фону в фоні”) */
+    .arena{
+      position:relative;
+      margin:16px auto 0;
+      width:100%;
+      max-width:520px;
+      height:200px;
+      border-radius:18px;
+      border:1px solid rgba(255,255,255,.16);
+      background: rgba(10, 12, 26, .22);
+      overflow:hidden;
+      transform: translateZ(0);
+    }
+
+    .arena.showGift{
+      height: min(520px, 58vh);
+    }
+
+    .hint{
+      position:absolute;
+      left:50%;
+      transform:translateX(-50%);
+      top:14px;
+      width:92%;
+      color:#ffe9ef;
+      font-weight:700;
+      font-size:14px;
+      text-shadow: 0 6px 16px rgba(0,0,0,.35);
+      opacity:.95;
+      min-height:22px;
+      pointer-events:none;
+    }
+
+    .btnRow{
+      position:absolute;
+      left:0; right:0; bottom:18px;
+      display:flex;
+      justify-content:center;
+      gap:14px;
+      align-items:center;
+      padding:0 14px;
+    }
+
+    button{
+      border:0;
+      cursor:pointer;
+      border-radius:16px;
+      font-weight:900;
+      letter-spacing:.2px;
+      box-shadow: 0 14px 30px rgba(0,0,0,.25);
+      transition: transform .12s ease, width .12s ease, height .12s ease, font-size .12s ease;
+      user-select:none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    button:active{ transform: scale(.98); }
+    button:focus{ outline: 3px solid #ffffff35; outline-offset: 2px; }
+
+    #yesBtn,#noBtn{
+      width: clamp(140px, 40vw, 172px);
+      height: 56px;
+      font-size: 18px;
+    }
+
+    #yesBtn{
+      background: linear-gradient(135deg, #2ee59d, #1dbb84);
+      color:#06130d;
+    }
+    #noBtn{
+      background: linear-gradient(135deg, #ff4d6d, #ff2e55);
+      color:#1a0010;
+    }
+
+    /* Валентинка в arena — без додаткового “сірого прямокутника” */
+    .giftInArena{
+      position:absolute;
+      inset:0;
+      display:none;
+      padding:16px;
+      text-align:center;
+
+      /* flex щоб картинка займала решту висоти */
+      display:none;
+      flex-direction:column;
+      gap:14px;
+      align-items:center;
+      justify-content:flex-start;
+    }
+
+    .giftTitle{
+      font-weight:900;
+      font-size:16px;
+      color:#ffe9ef;
+      text-shadow: 0 6px 16px rgba(0,0,0,.35);
+    }
+
+    .giftMedia{
+      flex:1;
+      min-height:0;
+      width:100%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+
+    /* ГОЛОВНЕ: contain = видно повністю, без обрізання */
+    .giftMedia img{
+      max-width:100%;
+      max-height:100%;
+      object-fit:contain;
+      display:block;
+      border-radius:18px;
+      /* легка тінь, але без “рамки/фону” */
+      filter: drop-shadow(0 18px 44px rgba(0,0,0,.28));
+    }
+
+    .success{
+      background:#00ffb022;
+      border:1px solid #00ffb040;
+      border-radius:16px;
+      padding:12px 14px;
+      margin-top:14px;
+      display:none;
+    }
+    .success strong{ color:#b7ffe6; }
+
+    .heart{
+      --s: 14px;
+      position:absolute;
+      width: var(--s);
+      height: var(--s);
+      transform: rotate(45deg);
+      opacity:.9;
+      pointer-events:none;
+      animation: floatUp 6s linear infinite;
+      background-color: currentColor;
+      filter: drop-shadow(0 6px 14px rgba(0,0,0,.25));
+    }
+    .heart::before,.heart::after{
+      content:"";
+      position:absolute;
+      width: var(--s);
+      height: var(--s);
+      background-color: currentColor;
+      border-radius:50%;
+    }
+    .heart::before{ left: calc(var(--s) * -0.5); top: 0; }
+    .heart::after{ left: 0; top: calc(var(--s) * -0.5); }
+
+    @keyframes floatUp{
+      from{ transform: translateY(40px) rotate(45deg); opacity:0; }
+      15%{ opacity:.9; }
+      to{ transform: translateY(-340px) rotate(45deg); opacity:0; }
+    }
+
+    @media (max-width: 420px){
+      .arena{ height:260px; }
+      .btnRow{
+        flex-direction: column;
+        gap: 10px;
+        bottom: 12px;
+      }
+      #yesBtn,#noBtn{
+        width: min(82vw, 280px);
+      }
+      .arena.showGift{
+        height: auto;
+        aspect-ratio: 1 / 1;
+        max-height: 52vh;
+      }
+    }
+  </style>
+</head>
+<body>
+<div id="fxLayer"></div>
+
+<div class="wrap">
+  <div class="card">
+    <h1 id="mainTitle">Будеш моєю валентинкою? 💘</h1>
+    <p id="mainSubtitle">Обирай уважно 🙂</p>
+
+    <div class="arena" id="arena">
+      <div class="hint" id="hint"></div>
+
+      <div class="btnRow" id="btnRow">
+        <button id="yesBtn" type="button">Так</button>
+        <button id="noBtn" type="button">Ні 🙃</button>
+      </div>
+
+      <div class="giftInArena" id="giftInArena" aria-hidden="true">
+<!--        <div class="giftTitle">Твоя валентинка 💌</div>-->
+        <div class="giftMedia">
+          <img id="giftImg" src="valentine.png" alt="Валентинка" />
+        </div>
+      </div>
+    </div>
+
+    <div class="success" id="successBox">
+<!--      <div style="font-size:18px;margin-bottom:6px;">❤️ Ура!</div>-->
+      <div><strong>Домовились.</strong> Побачимось на День Валентина.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const fxLayer = document.getElementById("fxLayer");
+  const arena = document.getElementById("arena");
+  const yesBtn = document.getElementById("yesBtn");
+  const noBtn  = document.getElementById("noBtn");
+  const hint   = document.getElementById("hint");
+
+  const titleEl = document.getElementById("mainTitle");
+  const subtitleEl = document.getElementById("mainSubtitle");
+
+  const giftInArena = document.getElementById("giftInArena");
+  const giftImg = document.getElementById("giftImg");
+  const successBox = document.getElementById("successBox");
+
+  const isTouch = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
+  const isNarrow = () => window.matchMedia("(max-width: 420px)").matches;
+
+  const NO_STEPS = [
+    { above: "Здається ти випадково натиснула не ту кнопку. Спробуй ще раз 🙂", onNo: "Ні (Ті ж граблі)" },
+    { above: "Знову моя принцеса щось плутає 👑", onNo: "Ні (точно?)" },
+    { above: "Може спробуєш зелену кнопку 😌", onNo: "Ні" },
+    { above: "Ми обоє знаємо правильну відповідь 😇", onNo: "Ні 😵" },
+    { above: "Добре…", onNo: "Ні️" }
+  ];
+
+  hint.textContent = "";
+  let noCount = -1;
+
+  let baseW = yesBtn.offsetWidth;
+  let baseH = yesBtn.offsetHeight;
+  let baseF = parseFloat(getComputedStyle(yesBtn).fontSize);
+
+  let yesScale = 1.0;
+  let noScale  = 1.0;
+
+  const MIN_NO_SCALE = 0.55;
+  const YES_GROW_STEP = 0.14;
+  const NO_SHRINK_STEP = 0.10;
+
+  let escapeMode = false;
+
+  function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+
+  function refreshBaseSizes(){
+    baseW = yesBtn.offsetWidth;
+    baseH = yesBtn.offsetHeight;
+    baseF = parseFloat(getComputedStyle(yesBtn).fontSize);
+  }
+
+  function setButtonSizes() {
+    const gap = 14;
+    const pad = 28;
+    const arenaW = arena.clientWidth;
+
+    let yesW = baseW * yesScale;
+    let noW  = baseW * noScale;
+
+    if (isNarrow()) {
+      const maxW = arenaW - pad;
+      yesW = Math.min(yesW, maxW);
+      noW  = Math.min(noW,  maxW);
+      yesScale = yesW / baseW;
+      noScale  = noW  / baseW;
+    } else {
+      const maxRowW = arenaW - pad - gap;
+      if (yesW + noW > maxRowW) {
+        yesW = Math.max(baseW, maxRowW - noW);
+        yesScale = yesW / baseW;
+      }
+    }
+
+    yesBtn.style.width  = Math.round(baseW * yesScale) + "px";
+    yesBtn.style.height = Math.round(baseH * yesScale) + "px";
+    yesBtn.style.fontSize = Math.round(baseF * Math.min(1.35, yesScale)) + "px";
+
+    noBtn.style.width   = Math.round(baseW * noScale) + "px";
+    noBtn.style.height  = Math.round(baseH * noScale) + "px";
+    noBtn.style.fontSize = Math.round(baseF * Math.max(0.85, noScale)) + "px";
+  }
+
+  function updateNoTexts() {
+    const step = NO_STEPS[Math.min(noCount, NO_STEPS.length - 1)];
+    hint.textContent = step.above;
+    noBtn.textContent = step.onNo;
+  }
+
+  function teleportNo() {
+    const pad = 10;
+    const w = noBtn.offsetWidth;
+    const h = noBtn.offsetHeight;
+
+    const maxX = arena.clientWidth  - w - pad;
+    const maxY = arena.clientHeight - h - pad;
+
+    const x = Math.random() * (maxX - pad) + pad;
+    const y = Math.random() * (maxY - pad) + pad;
+
+    noBtn.style.left = x + "px";
+    noBtn.style.top  = y + "px";
+  }
+
+  function enableEscapeMode() {
+    if (escapeMode) return;
+    escapeMode = true;
+
+    hint.textContent = "Гаразд, обирай що хочеш";
+
+    arena.appendChild(noBtn);
+    noBtn.style.position = "absolute";
+    noBtn.style.zIndex = "5";
+    teleportNo();
+
+    if (!isTouch) {
+      arena.addEventListener("mousemove", (e) => {
+        const a = arena.getBoundingClientRect();
+        const mx = e.clientX - a.left;
+        const my = e.clientY - a.top;
+
+        const bx = parseFloat(noBtn.style.left || "0") + noBtn.offsetWidth / 2;
+        const by = parseFloat(noBtn.style.top  || "0") + noBtn.offsetHeight / 2;
+
+        if (Math.hypot(bx - mx, by - my) < 120) teleportNo();
+      }, { passive:true });
+
+      noBtn.addEventListener("mouseenter", teleportNo, { passive:true });
+    }
+  }
+
+  function spawnHearts(count=14) {
+    const colors = [
+      "#ff2e55","#ff4d6d","#ff6b8a","#ff9bb3",
+      "#6f7dff","#7b61ff","#2ee59d","#22c55e",
+      "#ffd166","#ffb703","#ffffff"
+    ];
+
+    for (let i = 0; i < count; i++) {
+      const h = document.createElement("div");
+      h.className = "heart";
+
+      const left = Math.random() * window.innerWidth;
+      const top  = window.innerHeight + Math.random() * 40;
+
+      const sizeMin = isTouch ? 10 : 12;
+      const sizeVar = isTouch ? 10 : 18;
+      const size = sizeMin + Math.random() * sizeVar;
+
+      h.style.left = left + "px";
+      h.style.top  = top + "px";
+      h.style.setProperty("--s", size + "px");
+      h.style.color = colors[Math.floor(Math.random() * colors.length)];
+      h.style.animationDuration = (4.2 + Math.random() * 2.6) + "s";
+
+      fxLayer.appendChild(h);
+      setTimeout(() => h.remove(), 7000);
+    }
+  }
+
+  function hideButtons() {
+    yesBtn.style.display = "none";
+    noBtn.style.display = "none";
+    hint.textContent = "";
+  }
+
+  setButtonSizes();
+
+  noBtn.addEventListener("click", (e) => {
+    if (escapeMode) {
+      if (isTouch) {
+        e.preventDefault();
+        e.stopPropagation();
+        teleportNo();
+      }
+      return;
+    }
+
+    noCount++;
+
+    yesScale = clamp(yesScale + 0.14, 1.0, 2.3);
+    noScale  = clamp(noScale  - 0.10, 0.55, 1.0);
+
+    setButtonSizes();
+    updateNoTexts();
+
+    if (noScale <= 0.551 || noCount >= NO_STEPS.length - 1) {
+      enableEscapeMode();
+    }
+  });
+
+  if (isTouch) {
+    noBtn.addEventListener("pointerdown", (e) => {
+      if (!escapeMode) return;
+      e.preventDefault();
+      e.stopPropagation();
+      teleportNo();
+    }, { passive:false });
+  }
+
+  yesBtn.addEventListener("click", () => {
+    titleEl.textContent = "Тримай валентинку 💌";
+    subtitleEl.style.display = "none";
+
+    hideButtons();
+
+    arena.classList.add("showGift");
+    giftInArena.style.display = "flex";
+    giftInArena.setAttribute("aria-hidden", "false");
+
+    successBox.style.display = "block";
+
+    const c1 = isTouch ? 10 : 14;
+    const c2 = isTouch ? 7  : 10;
+    const c3 = isTouch ? 6  : 8;
+
+    spawnHearts(c1);
+    setTimeout(() => spawnHearts(c2), 250);
+    setTimeout(() => spawnHearts(c3), 550);
+  });
+
+  giftImg.addEventListener("error", () => {
+    giftImg.alt = "error";
+  });
+
+  window.addEventListener("resize", () => {
+    refreshBaseSizes();
+    setButtonSizes();
+  }, { passive:true });
+</script>
+</body>
+</html>
